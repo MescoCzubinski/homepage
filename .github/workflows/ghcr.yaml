@@ -19,7 +19,8 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./Dockerfile.prod
+          file: ./Dockerfile
+          target: prod
           push: true
           tags: |
             ghcr.io/mescoczubinski/homepage:${{ github.ref_name }}
