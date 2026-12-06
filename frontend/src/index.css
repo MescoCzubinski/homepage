@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource-variable/jost";
+@import "./styles/tokens.css";
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-body);
+  }
+}
+
+@layer components {
+  .article-body {
+    line-height: var(--article-leading);
+
+    & > * + * {
+      margin-top: var(--article-flow);
+    }
+    & :is(h1, h2, h3) {
+      @apply font-semibold;
+    }
+    & :is(h1, h2, h3):not(:first-child) {
+      margin-top: calc(var(--article-flow) * 2);
+    }
+    & h1 {
+      @apply text-3xl;
+    }
+    & h2 {
+      @apply text-2xl;
+    }
+    & h3 {
+      @apply text-xl;
+    }
+    & a {
+      @apply underline underline-offset-4;
+    }
+    & ul {
+      padding-left: var(--article-indent);
+      list-style: disc;
+    }
+    & ol {
+      padding-left: var(--article-indent);
+      list-style: decimal;
+    }
+    & blockquote {
+      padding-left: var(--article-indent);
+      border-left: var(--article-rule-width) solid var(--color-article-rule);
+      font-style: italic;
+    }
+    & code {
+      background-color: var(--color-article-code);
+      @apply px-1 font-mono text-[0.9em];
+    }
+    & pre {
+      overflow-x: auto;
+      padding: var(--article-indent);
+      background-color: var(--color-article-code);
+
+      & code {
+        padding: 0;
+        background: none;
+      }
+    }
+    & hr {
+      border-color: var(--color-article-rule);
+    }
+    & img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+}

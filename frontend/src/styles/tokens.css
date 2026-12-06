@@ -1,0 +1,24 @@
+:root {
+  --white: oklch(100% 0 0);
+  --neutral-100: oklch(96.7% 0 0);
+  --charcoal-800: oklch(29% 0.005 150);
+  --font-jost: "Jost Variable", sans-serif;
+
+  --color-background: var(--white);
+  --color-text: var(--charcoal-800);
+  --color-hexagon: var(--neutral-100);
+  --font-body: var(--font-jost);
+
+  --hexagon-width: 20px;
+
+  --duration-fade: 300ms;
+
+  --footer-height: 4.25rem;
+
+  --color-article-code: var(--neutral-100);
+  --color-article-rule: var(--neutral-100);
+  --article-leading: 1.7;
+  --article-flow: 1.25em;
+  --article-indent: 1.5em;
+  --article-rule-width: 3px;
+}
