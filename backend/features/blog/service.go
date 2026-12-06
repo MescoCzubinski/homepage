@@ -86,6 +86,7 @@ func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
 	slices.SortFunc(s.list, func(a, b Summary) int {
 		return cmp.Or(cmp.Compare(b.Date, a.Date), cmp.Compare(a.Slug, b.Slug))
 	})
+
 	if err := repo.savePostCount(len(s.list)); err != nil {
 		return nil, fmt.Errorf("save post count: %w", err)
 	}
