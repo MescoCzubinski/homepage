@@ -1,0 +1,40 @@
+[
+  {
+    "name": "Homelab",
+    "repo_url": "https://github.com/MescoCzubinski/homelab",
+    "image_url": "https://github.com/MescoCzubinski/homelab/blob/main/.docs/images/full.png",
+    "image_alt": "Network overview"
+  },
+  {
+    "name": "Meetly - interests sharing",
+    "repo_url": "https://github.com/MescoCzubinski/Meetly",
+    "preview_url": "https://meetly.czubinski.dev",
+    "image_url": "https://github.com/MescoCzubinski/Meetly/blob/main/docs/room.png",
+    "image_alt": "Open session page with intrests graph"
+  },
+  {
+    "name": "Atlas - travel guide",
+    "repo_url": "https://github.com/MescoCzubinski/Atlas",
+    "preview_url": "https://atlas.czubinski.dev"
+  },
+  {
+    "name": "Crop variety comparison tool",
+    "repo_url": "https://github.com/MescoCzubinski/PorownywarkaOdmian",
+    "preview_url": "https://variety-comparison.czubinski.dev",
+    "image_url": "https://github.com/MescoCzubinski/PorownywarkaOdmian/blob/main/docs/main_screen.png",
+    "image_alt": "Crop variety comparison tool main page"
+  },
+  {
+    "name": "3D bin packing",
+    "repo_url": "https://github.com/MescoCzubinski/DecisionMakingBinPacking3d"
+  },
+  {
+    "name": "The Witcher connections graph",
+    "repo_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs"
+  },
+  {
+    "name": "WMS_DEV homepage",
+    "repo_url": "https://github.com/WMS-DEV/homepage",
+    "description": ""
+  }
+]

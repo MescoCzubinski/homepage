@@ -20,11 +20,13 @@ import (
 	"github.com/MescoCzubinski/homepage/backend/features/github"
 	"github.com/MescoCzubinski/homepage/backend/features/health"
 	"github.com/MescoCzubinski/homepage/backend/features/profile"
+	"github.com/MescoCzubinski/homepage/backend/features/projects"
 )
 
 const (
 	owner           = "MescoCzubinski"
 	shutdownTimeout = 10 * time.Second
+	projectsFile    = "projects.json"
 )
 
 func main() {
@@ -85,6 +87,11 @@ func run() error {
 		return err
 	}
 
+	projectsSvc, err := projects.NewService(c, projectsFile)
+	if err != nil {
+		return err
+	}
+
 	githubSvc := github.NewService(c, owner)
 	profileSvc := profile.NewService(c)
 
@@ -99,6 +106,7 @@ func run() error {
 	mux := http.NewServeMux()
 	health.RegisterRoutes(mux)
 	profile.RegisterRoutes(mux, profileSvc)
+	projects.RegisterRoutes(mux, projectsSvc)
 	server := newServer(":"+cfg.port, mux)
 
 	adminMux := http.NewServeMux()
@@ -107,7 +115,7 @@ func run() error {
 
 	serveErr := make(chan error, 2)
 	go func() {
-		slog.Info("listening", "addr", server.Addr)
+		slog.Info("listening", "addr", server.Addr, "projects", projectsSvc.Count())
 		serveErr <- server.ListenAndServe()
 	}()
 	go func() {
