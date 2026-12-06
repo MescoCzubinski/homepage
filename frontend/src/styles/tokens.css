@@ -9,8 +9,41 @@
   --color-hexagon: var(--neutral-100);
   --font-body: var(--font-jost);
 
+  --color-card-light: var(--white);
+  --color-card-light-ink: var(--charcoal-800);
+  --color-card-dark: var(--charcoal-800);
+  --color-card-dark-ink: var(--white);
+  --color-card-border: var(--charcoal-800);
+  --shadow-card:
+    0 1px 2px oklch(0% 0 0 / 0.08), 0 12px 32px oklch(0% 0 0 / 0.12);
+
   --hexagon-width: 20px;
 
+  --card-width: min(870px, 85vw, 58dvh);
+  --card-min-height: calc(var(--card-width) * 5 / 4);
+  --card-padding: 6.5cqw;
+  --card-border-width: 2px;
+  --card-gap: 4.5cqw;
+  --card-label-size: max(0.6875rem, 1.7cqw);
+  --card-title-size: 10.5cqw;
+  --card-body-size: max(1rem, 2.8cqw);
+
+  --card-stack-x-1: -3%;
+  --card-stack-x-2: 3%;
+  --card-stack-x-3: -1%;
+  --card-stack-x-4: 2%;
+  --card-stack-rotate-1: -2deg;
+  --card-stack-rotate-2: 1.5deg;
+  --card-stack-rotate-3: -1deg;
+  --card-stack-rotate-4: 2.5deg;
+  --card-stack-step: 1%;
+  --card-stack-spread: 5%;
+  --card-throw: translate(-110%, 4%) rotate(-8deg);
+  --card-throw-right: translate(110%, 4%) rotate(8deg);
+  --z-card-thrown: 100;
+  --hex-rule-height: calc(var(--hexagon-width) * 0.3385);
+  --duration-card: 700ms;
+  --ease-card: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fade: 300ms;
 
   --footer-height: 4.25rem;
@@ -21,4 +54,10 @@
   --article-flow: 1.25em;
   --article-indent: 1.5em;
   --article-rule-width: 3px;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --card-body-size: max(0.875rem, 2.8cqw);
+  }
 }

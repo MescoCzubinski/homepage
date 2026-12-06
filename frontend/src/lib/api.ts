@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
+export type PageId = "projects" | "home";
+
 export type ProfileIcon = {
   id: string;
   name: string;
@@ -9,6 +11,20 @@ type ProfileSection = {
   title: string;
   html: string;
   icons: ProfileIcon[];
+};
+
+type ProjectPicture = {
+  url: string;
+  alt: string;
+};
+
+export type Project = {
+  id: string;
+  title: string;
+  about: string | null;
+  repoUrl: string;
+  previewUrl: string | null;
+  image: ProjectPicture | null;
 };
 
 export class ApiError extends Error {
@@ -28,7 +44,14 @@ const get = async <T>(path: string): Promise<T> => {
 
 const getProfile = () => get<ProfileSection[]>("/api/profile");
 
+const getProjects = () => get<Project[]>("/api/projects");
+
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
   queryFn: getProfile,
+});
+
+export const projectsQuery = queryOptions({
+  queryKey: ["projects"],
+  queryFn: getProjects,
 });
