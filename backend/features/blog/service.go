@@ -103,6 +103,7 @@ func (s *Service) Page(page, size int) (Page, error) {
 
 	start := 0
 	if page > 1 {
+		page = min(page, len(s.list)+1)
 		start = (page-1)*size + edge
 	}
 
