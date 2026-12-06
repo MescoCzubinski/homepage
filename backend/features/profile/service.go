@@ -136,6 +136,7 @@ func plainText(n ast.Node, source []byte) string {
 
 		return ast.WalkContinue, nil
 	})
+
 	return strings.TrimSpace(b.String())
 }
 
