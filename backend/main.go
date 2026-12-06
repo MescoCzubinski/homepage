@@ -20,6 +20,7 @@ import (
 	"github.com/MescoCzubinski/homepage/backend/features/blog"
 	"github.com/MescoCzubinski/homepage/backend/features/github"
 	"github.com/MescoCzubinski/homepage/backend/features/health"
+	"github.com/MescoCzubinski/homepage/backend/features/page"
 	"github.com/MescoCzubinski/homepage/backend/features/profile"
 	"github.com/MescoCzubinski/homepage/backend/features/projects"
 )
@@ -110,6 +111,7 @@ func run() error {
 
 	githubSvc := github.NewService(c, owner)
 	profileSvc := profile.NewService(c)
+	pageSvc := page.NewService(c)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -122,6 +124,7 @@ func run() error {
 	mux := http.NewServeMux()
 	health.RegisterRoutes(mux)
 	profile.RegisterRoutes(mux, profileSvc)
+	page.RegisterRoutes(mux, pageSvc)
 	projects.RegisterRoutes(mux, projectsSvc)
 	blog.RegisterRoutes(mux, blogSvc)
 	server := newServer(":"+cfg.port, mux)
