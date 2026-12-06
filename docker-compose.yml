@@ -1,15 +1,22 @@
-version: "3.7"
-
 services:
   frontend:
     build:
-      context: "./"
+      context: frontend
       target: dev
-
     volumes:
-      - .:/app
+      - ./frontend:/app
       - /app/node_modules
-
     ports:
-      - "5173:5173"
-    command: bun run dev
+      - "127.0.0.1:5173:5173"
+    environment:
+      API_URL: http://api:8080
+
+  api:
+    build:
+      context: backend
+      target: dev
+    env_file:
+      - path: backend/.env
+        required: false
+    volumes:
+      - ./backend:/app
