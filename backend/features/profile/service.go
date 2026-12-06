@@ -157,6 +157,7 @@ func isOnlyImages(p *ast.Paragraph) bool {
 
 		return ast.WalkContinue, nil
 	})
+
 	return hasImage && !hasText
 }
 
