@@ -33,6 +33,10 @@ func (r *Repo) findFileInfoByName(name string) (fs.FileInfo, error) {
 	return fs.Stat(r.files, name)
 }
 
+func (r *Repo) findAssetInfoByName(name string) (fs.FileInfo, error) {
+	return fs.Stat(r.assets, name)
+}
+
 func (r *Repo) findAssets() fs.FS {
 	return r.assets
 }

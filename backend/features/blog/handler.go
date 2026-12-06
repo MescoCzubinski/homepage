@@ -2,8 +2,6 @@ package blog
 
 import (
 	"errors"
-	"fmt"
-	"io/fs"
 	"net/http"
 	"time"
 
@@ -38,12 +36,10 @@ func getBlogPost(svc *Service) http.HandlerFunc {
 }
 
 func getBlogAsset(svc *Service) http.Handler {
-	assets := svc.Assets()
-	files := http.FileServerFS(assets)
+	files := http.FileServerFS(svc.Assets())
 	return http.StripPrefix(assetsURL, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		info, err := fs.Stat(assets, r.URL.Path)
-		if err != nil || info.IsDir() {
-			common.WriteError(w, fmt.Errorf("asset %q: %w", r.URL.Path, common.ErrNotFound))
+		if err := svc.Asset(r.URL.Path); err != nil {
+			common.WriteError(w, err)
 			return
 		}
 

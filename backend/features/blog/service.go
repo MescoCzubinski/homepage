@@ -123,6 +123,14 @@ func (s *Service) Get(slug string) (Post, error) {
 	return p, nil
 }
 
+func (s *Service) Asset(name string) error {
+	info, err := s.repo.findAssetInfoByName(name)
+	if err != nil || info.IsDir() {
+		return fmt.Errorf("asset %q: %w", name, common.ErrNotFound)
+	}
+	return nil
+}
+
 func (s *Service) Assets() fs.FS {
 	return s.repo.findAssets()
 }
