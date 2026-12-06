@@ -1,0 +1,14 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/api ."
+entrypoint = ["./tmp/api"]
+include_ext = ["go", "md", "json"]
+exclude_dir = ["tmp", "features/blog/posts/assets", "features/blog/posts-dev/assets"]
+send_interrupt = true
+kill_delay = "2s"
+stop_on_error = true
+
+[misc]
+clean_on_exit = true

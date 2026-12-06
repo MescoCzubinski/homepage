@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@fontsource-variable/jost";
+@import "./styles/tokens.css";
+
+@theme {
+  --animate-card-to-back: card-to-back var(--duration-card) var(--ease-card);
+  --animate-card-to-front: card-to-front var(--duration-card) var(--ease-card);
+  @keyframes card-to-back {
+    from {
+      transform: none;
+      z-index: var(--z-card-thrown);
+    }
+    50% {
+      transform: var(--card-throw);
+      z-index: var(--z-card-thrown);
+    }
+    50.1% {
+      z-index: 0;
+    }
+  }
+
+  @keyframes card-to-front {
+    from {
+      transform: var(--card-from);
+      z-index: 0;
+    }
+    49.9% {
+      z-index: 0;
+    }
+    50% {
+      transform: var(--card-throw);
+      z-index: var(--z-card-thrown);
+    }
+  }
+}
+
+@utility hex-rule {
+  height: var(--hex-rule-height);
+  background-color: currentColor;
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 6.77'><path d='M0 6.27L10 0.5L20 6.27' fill='none' stroke='black' stroke-width='1' stroke-linecap='square'/></svg>");
+  mask-size: var(--hexagon-width) 100%;
+  mask-repeat: round no-repeat;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-body);
+  }
+}
+
+@layer components {
+  .article-body {
+    line-height: var(--article-leading);
+
+    & > * + * {
+      margin-top: var(--article-flow);
+    }
+    & :is(h1, h2, h3) {
+      @apply font-semibold;
+    }
+    & :is(h1, h2, h3):not(:first-child) {
+      margin-top: calc(var(--article-flow) * 2);
+    }
+    & h1 {
+      @apply text-3xl;
+    }
+    & h2 {
+      @apply text-2xl;
+    }
+    & h3 {
+      @apply text-xl;
+    }
+    & a {
+      @apply underline underline-offset-4;
+    }
+    & ul {
+      padding-left: var(--article-indent);
+      list-style: disc;
+    }
+    & ol {
+      padding-left: var(--article-indent);
+      list-style: decimal;
+    }
+    & blockquote {
+      padding-left: var(--article-indent);
+      border-left: var(--article-rule-width) solid var(--color-article-rule);
+      font-style: italic;
+    }
+    & code {
+      background-color: var(--color-article-code);
+      @apply px-1 font-mono text-[0.9em];
+    }
+    & pre {
+      overflow-x: auto;
+      padding: var(--article-indent);
+      background-color: var(--color-article-code);
+
+      & code {
+        padding: 0;
+        background: none;
+      }
+    }
+    & hr {
+      border-color: var(--color-article-rule);
+    }
+    & img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+}

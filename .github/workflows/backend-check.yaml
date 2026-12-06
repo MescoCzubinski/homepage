@@ -1,0 +1,37 @@
+name: backend-check
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend-check.yaml"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["backend/**", ".github/workflows/backend-check.yaml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Verify dependencies against go.sum
+        run: go mod verify
+      - name: Lint with go vet
+        run: go vet ./...
+      - name: Check formatting with gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Compile with go build
+        run: go build ./...
+
