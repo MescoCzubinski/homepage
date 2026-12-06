@@ -7,13 +7,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 const (
-	sourcesFile = "sources.json"
-	readmeFile  = "readme.md"
-	aboutsDir   = "abouts"
-	imagesDir   = "images"
+	sourcesFile   = "sources.json"
+	postCountFile = "post-count"
+	readmeFile    = "readme.md"
+	aboutsDir     = "abouts"
+	imagesDir     = "images"
 )
 
 type Source struct {
@@ -55,6 +57,18 @@ func (c *Cache) Sources() ([]Source, error) {
 		return nil, err
 	}
 	return sources, nil
+}
+
+func (c *Cache) SavePostCount(n int) error {
+	return c.write(postCountFile, []byte(strconv.Itoa(n)))
+}
+
+func (c *Cache) PostCount() (int, error) {
+	data, err := c.read(postCountFile)
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(string(data))
 }
 
 func (c *Cache) SaveReadme(readme []byte) error {

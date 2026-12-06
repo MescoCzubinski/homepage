@@ -17,6 +17,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/MescoCzubinski/homepage/backend/cache"
+	"github.com/MescoCzubinski/homepage/backend/features/blog"
 	"github.com/MescoCzubinski/homepage/backend/features/github"
 	"github.com/MescoCzubinski/homepage/backend/features/health"
 	"github.com/MescoCzubinski/homepage/backend/features/profile"
@@ -27,6 +28,7 @@ const (
 	owner           = "MescoCzubinski"
 	shutdownTimeout = 10 * time.Second
 	projectsFile    = "projects.json"
+	defaultBlogDir  = "features/blog/posts"
 )
 
 func main() {
@@ -48,6 +50,7 @@ func main() {
 
 type config struct {
 	port     string
+	blogDir  string
 	cacheDir string
 }
 
@@ -56,13 +59,21 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("load .env: %w", err)
 	}
 
-	cfg := config{port: os.Getenv("PORT"), cacheDir: os.Getenv("CACHE_DIR")}
+	cfg := config{port: os.Getenv("PORT"), blogDir: os.Getenv("BLOG_DIR"), cacheDir: os.Getenv("CACHE_DIR")}
 	if cfg.port == "" {
 		cfg.port = "8080"
 	}
 
+	if cfg.blogDir == "" {
+		cfg.blogDir = defaultBlogDir
+	}
+
 	if cfg.cacheDir == "" {
 		cfg.cacheDir = filepath.Join(os.TempDir(), "homepage")
+	}
+
+	if info, err := os.Stat(cfg.blogDir); err != nil || !info.IsDir() {
+		return config{}, fmt.Errorf("BLOG_DIR must be a directory, got %q", cfg.blogDir)
 	}
 
 	if n, err := strconv.Atoi(cfg.port); err != nil || n < 1 || n > 65535 {
@@ -92,6 +103,11 @@ func run() error {
 		return err
 	}
 
+	blogSvc, err := blog.NewService(os.DirFS(cfg.blogDir), c)
+	if err != nil {
+		return err
+	}
+
 	githubSvc := github.NewService(c, owner)
 	profileSvc := profile.NewService(c)
 
@@ -107,6 +123,7 @@ func run() error {
 	health.RegisterRoutes(mux)
 	profile.RegisterRoutes(mux, profileSvc)
 	projects.RegisterRoutes(mux, projectsSvc)
+	blog.RegisterRoutes(mux, blogSvc)
 	server := newServer(":"+cfg.port, mux)
 
 	adminMux := http.NewServeMux()
@@ -115,7 +132,7 @@ func run() error {
 
 	serveErr := make(chan error, 2)
 	go func() {
-		slog.Info("listening", "addr", server.Addr, "projects", projectsSvc.Count())
+		slog.Info("listening", "addr", server.Addr, "posts", len(blogSvc.List()), "projects", projectsSvc.Count())
 		serveErr <- server.ListenAndServe()
 	}()
 	go func() {
