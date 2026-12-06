@@ -58,6 +58,8 @@ const get = async <T>(path: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
+const getPages = () => get<PageId[]>("/api/pages");
+
 const getProfile = () => get<ProfileSection[]>("/api/profile");
 
 const getProjects = () => get<Project[]>("/api/projects");
@@ -67,6 +69,11 @@ export const getBlogPosts = (page: number, size: number) =>
 
 const getBlogPost = (slug: string) =>
   get<BlogPost>(`/api/blog/${encodeURIComponent(slug)}`);
+
+export const pagesQuery = queryOptions({
+  queryKey: ["pages"],
+  queryFn: getPages,
+});
 
 export const profileQuery = queryOptions({
   queryKey: ["profile"],

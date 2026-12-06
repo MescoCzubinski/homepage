@@ -4,7 +4,7 @@ import { Background } from "@/components/Background";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { PageArrowLink } from "@/components/PageArrowLink";
-import { projectsQuery, type PageId } from "@/lib/api";
+import { pagesQuery, projectsQuery, type PageId } from "@/lib/api";
 import { Blog } from "@/screens/Blog/Blog";
 import { getBlogPath, isBlogPath } from "@/screens/Blog/useBlogRoute";
 import { Home } from "@/screens/Home/Home";
@@ -15,6 +15,7 @@ const PAGES: Record<PageId, { title: string; path: string }> = {
   home: { title: "Home", path: "/" },
   blog: { title: "Blog", path: "/blog" },
 };
+const HOME_ONLY: PageId[] = ["home"];
 const VISIBLE_SHARE = 0.6;
 
 const pageOfPath = (path: string): PageId => {
@@ -29,11 +30,15 @@ const pathOfPage = (id: PageId) =>
 export const App = () => {
   const mainRef = useRef<HTMLElement>(null);
   const pageRefs = useRef(new Map<PageId, HTMLElement>());
-  const { data: projects, isPending } = useQuery(projectsQuery);
+  const { data: pageIds, isPending } = useQuery(pagesQuery);
+  const { data: projects, isLoading: projectsLoading } = useQuery({
+    ...projectsQuery,
+    enabled: pageIds?.includes("projects") ?? false,
+  });
   const hasProjects = (projects?.length ?? 0) > 0;
-  const pages: PageId[] = hasProjects
-    ? ["projects", "home", "blog"]
-    : ["home", "blog"];
+  const pages = (pageIds ?? HOME_ONLY).filter(
+    (id) => id !== "projects" || hasProjects,
+  );
   const pageKey = pages.join();
   const phonePages: PageId[] = ["home", ...pages.filter((id) => id !== "home")];
 
@@ -55,9 +60,10 @@ export const App = () => {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  const waiting = isPending || projectsLoading;
   useEffect(() => {
     const main = mainRef.current;
-    if (isPending || !main) return;
+    if (waiting || !main) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -74,7 +80,7 @@ export const App = () => {
     );
     for (const element of pageRefs.current.values()) observer.observe(element);
     return () => observer.disconnect();
-  }, [pageKey, isPending]);
+  }, [pageKey, waiting]);
 
   const linkTo = (id: PageId | undefined) =>
     id && {
