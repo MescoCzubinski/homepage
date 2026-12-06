@@ -10,6 +10,8 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+backend/tmp/
 
 .vscode/*
 !.vscode/extensions.json
