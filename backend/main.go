@@ -138,6 +138,7 @@ func run() error {
 		slog.Info("listening", "addr", server.Addr, "posts", len(blogSvc.List()), "projects", projectsSvc.Count())
 		serveErr <- server.ListenAndServe()
 	}()
+
 	go func() {
 		slog.Info("admin listening", "addr", admin.Addr)
 		serveErr <- admin.ListenAndServe()
