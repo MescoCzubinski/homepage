@@ -15,7 +15,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api .
 
 FROM alpine:3.25 AS prod
-RUN adduser -S -H -s /sbin/nologin api
+RUN adduser -S -D -H -u 1000 -s /sbin/nologin api
 WORKDIR /app
 COPY --from=build /out/api ./api
 COPY projects.json ./
