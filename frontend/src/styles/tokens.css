@@ -14,6 +14,8 @@
   --color-card-dark: var(--charcoal-800);
   --color-card-dark-ink: var(--white);
   --color-card-border: var(--charcoal-800);
+  --color-post: var(--white);
+  --color-post-ink: var(--charcoal-800);
   --shadow-card:
     0 1px 2px oklch(0% 0 0 / 0.08), 0 12px 32px oklch(0% 0 0 / 0.12);
 
@@ -46,6 +48,10 @@
   --ease-card: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fade: 300ms;
 
+  --blog-cell-width: calc(min(100vw, 40dvh) / 1.5);
+  --blog-column-step: calc(var(--blog-cell-width) * 0.75);
+  --blog-strip-inset: calc((100vw - var(--blog-column-step) * 2) / 2);
+
   --footer-height: 4.25rem;
 
   --color-article-code: var(--neutral-100);
@@ -58,6 +64,20 @@
 
 @media (width >= 48rem) {
   :root {
+    --blog-cell-width: min(340px, 28dvh);
+    --blog-strip-inset: var(--blog-cell-width);
     --card-body-size: max(0.875rem, 2.8cqw);
   }
+}
+
+@property --blog-cell-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --blog-strip-inset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }

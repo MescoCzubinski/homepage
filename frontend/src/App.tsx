@@ -5,26 +5,35 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { PageArrowLink } from "@/components/PageArrowLink";
 import { projectsQuery, type PageId } from "@/lib/api";
+import { Blog } from "@/screens/Blog/Blog";
+import { getBlogPath, isBlogPath } from "@/screens/Blog/useBlogRoute";
 import { Home } from "@/screens/Home/Home";
 import { Projects } from "@/screens/Projects/Projects";
 
 const PAGES: Record<PageId, { title: string; path: string }> = {
   projects: { title: "Projects", path: "/projects" },
   home: { title: "Home", path: "/" },
+  blog: { title: "Blog", path: "/blog" },
 };
 const VISIBLE_SHARE = 0.6;
 
 const pageOfPath = (path: string): PageId => {
   if (path === PAGES.projects.path) return "projects";
+  if (isBlogPath(path)) return "blog";
   return "home";
 };
+
+const pathOfPage = (id: PageId) =>
+  id === "blog" ? getBlogPath() : PAGES[id].path;
 
 export const App = () => {
   const mainRef = useRef<HTMLElement>(null);
   const pageRefs = useRef(new Map<PageId, HTMLElement>());
   const { data: projects, isPending } = useQuery(projectsQuery);
   const hasProjects = (projects?.length ?? 0) > 0;
-  const pages: PageId[] = hasProjects ? ["projects", "home"] : ["home"];
+  const pages: PageId[] = hasProjects
+    ? ["projects", "home", "blog"]
+    : ["home", "blog"];
   const pageKey = pages.join();
   const phonePages: PageId[] = ["home", ...pages.filter((id) => id !== "home")];
 
@@ -56,7 +65,7 @@ export const App = () => {
           const id = [...pageRefs.current].find(
             ([, element]) => element === entry.target,
           )?.[0];
-          const path = id && PAGES[id].path;
+          const path = id && pathOfPage(id);
           if (path && path !== window.location.pathname)
             window.history.replaceState(null, "", path);
         }
@@ -104,6 +113,7 @@ export const App = () => {
             <div className="min-h-0 flex-1">
               {id === "projects" && <Projects />}
               {id === "home" && <Home />}
+              {id === "blog" && <Blog />}
             </div>
             <PageArrowLink link={below(id)} direction="down" />
             {id === phonePages.at(-1) && <Footer className="md:hidden" />}
