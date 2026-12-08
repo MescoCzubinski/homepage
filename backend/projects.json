@@ -33,7 +33,7 @@
   {
     "name": "The Witcher connections graph",
     "repo_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs",
-    "image_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs/blob/main/src/centrality/figures/graph.png",
+    "image_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs/blob/main/docs/graph_readme.png",
     "image_alt": "Graph of Witcher characters and their connections"
   },
   {
