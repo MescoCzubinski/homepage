@@ -10,19 +10,21 @@
     "repo_url": "https://github.com/MescoCzubinski/Meetly",
     "preview_url": "https://meetly.czubinski.dev",
     "image_url": "https://github.com/MescoCzubinski/Meetly/blob/main/docs/room.png",
-    "image_alt": "Open session page with intrests graph"
+    "image_alt": "Session page with intrests graph"
   },
   {
     "name": "Atlas - travel guide",
     "repo_url": "https://github.com/MescoCzubinski/Atlas",
-    "preview_url": "https://atlas.czubinski.dev"
+    "preview_url": "https://atlas.czubinski.dev",
+    "image_url": "https://github.com/MescoCzubinski/Atlas/blob/main/docs/route.png",
+    "image_alt": "Atlas route page with sightseeing route"
   },
   {
     "name": "Crop variety comparison tool",
     "repo_url": "https://github.com/MescoCzubinski/PorownywarkaOdmian",
     "preview_url": "https://variety-comparison.czubinski.dev",
     "image_url": "https://github.com/MescoCzubinski/PorownywarkaOdmian/blob/main/docs/main_screen.png",
-    "image_alt": "Crop variety comparison tool main page"
+    "image_alt": "Crop variety page"
   },
   {
     "name": "3D bin packing",
@@ -30,11 +32,14 @@
   },
   {
     "name": "The Witcher connections graph",
-    "repo_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs"
+    "repo_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs",
+    "image_url": "https://github.com/MescoCzubinski/ComplexSystemsWitcherGraphs/blob/main/src/centrality/figures/graph.png",
+    "image_alt": "Graph of Witcher characters and their connections"
   },
   {
     "name": "WMS_DEV homepage",
     "repo_url": "https://github.com/WMS-DEV/homepage",
-    "description": ""
+    "image_url": "https://github.com/WMS-DEV/homepage/blob/main/docs/main_screen.png",
+    "image_alt": "WMS_DEV homepage"
   }
 ]
