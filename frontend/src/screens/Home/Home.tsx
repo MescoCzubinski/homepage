@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { HtmlContent } from "@/components/HtmlContent";
 import { profileQuery } from "@/lib/api";
 
-const TechIcon = lazy(() =>
-  import("@/screens/Home/TechIcon").then(({ TechIcon }) => ({
-    default: TechIcon,
-  })),
+const techIconModule = import("@/screens/Home/TechIcon").then(
+  ({ TechIcon }) => ({ default: TechIcon }),
 );
+
+const TechIcon = lazy(() => techIconModule);
 
 const ICON_SIZE = "size-8 md:size-9";
 
