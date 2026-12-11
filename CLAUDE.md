@@ -83,8 +83,8 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   through its repository (`get…`) and stores through it (`save…`), once at
   start and on `api refresh`: the profile README of `MescoCzubinski`, the
   About text of every repo in `projects.json` and every project image,
-  scaled to 1600 px and encoded as lossless webp (`nativewebp`, pure Go,
-  because the image is built with `CGO_ENABLED=0`). Images are re-fetched
+  scaled to 1600 px and encoded as lossless webp by `common.ToWebP`
+  (`nativewebp`, pure Go, because the image is built with `CGO_ENABLED=0`). Images are re-fetched
   with `If-None-Match`. A missing cache entry is `fs.ErrNotExist`; the
   reading service turns it into `ErrUnavailable` or an empty result. A failed
   fetch keeps the old entry.
