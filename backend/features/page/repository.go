@@ -16,6 +16,6 @@ func (r *Repo) findSources() ([]cache.Source, error) {
 	return r.cache.Sources()
 }
 
-func (r *Repo) findPostCount() (int, error) {
-	return r.cache.PostCount()
+func (r *Repo) findPosts() ([]cache.Post, error) {
+	return r.cache.Posts()
 }

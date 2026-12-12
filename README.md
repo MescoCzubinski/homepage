@@ -63,16 +63,19 @@ docker compose exec api ./tmp/api refresh    # development
 
 ## API
 
-| Endpoint                                 | Returns                                               |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `GET /api/pages`                         | Which pages have content: `projects`, `home`, `blog`. |
-| `GET /api/profile`                       | The profile README as sections.                       |
-| `GET /api/projects`                      | The project cards.                                    |
-| `GET /api/projects/{owner}/{repo}/image` | A card's picture, cached as immutable.                |
-| `GET /api/blog?page=&size=`              | One page of post summaries and the total count.       |
-| `GET /api/blog/{slug}`                   | One post rendered to HTML.                            |
-| `GET /api/blog/assets/{file}`            | An image from a post.                                 |
-| `GET /api/health`                        | `{"status": "ok"}` while the server runs.             |
+| Endpoint                                                          | Returns                                                    |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `GET /api/pages`                                                  | Which pages have content: `projects`, `home`, `blog`.      |
+| `GET /api/profile`                                                | The profile README as sections.                            |
+| `GET /api/projects`                                               | The project cards.                                         |
+| `GET /api/projects/{owner}/{repo}/image`                          | A card's picture, cached as immutable.                     |
+| `GET /api/blog?page=&size=`                                       | One page of post summaries and the total count.            |
+| `GET /api/blog/{slug}`                                            | One post rendered to HTML.                                 |
+| `GET /api/blog/assets/{file}`                                     | An image from a post.                                      |
+| `GET /api/blog/{slug}.md`                                         | One post as Markdown.                                      |
+| `GET /api/profile.md`, `GET /api/projects.md`, `GET /api/blog.md` | The home page, the projects and the post list as Markdown. |
+| `GET /api/llms.txt`, `GET /api/sitemap.xml`                       | The index for LLM agents and the sitemap.                  |
+| `GET /api/health`                                                 | `{"status": "ok"}` while the server runs.                  |
 
 ## File structure
 

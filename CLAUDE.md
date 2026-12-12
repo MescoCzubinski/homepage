@@ -18,7 +18,7 @@ docker compose up                        # frontend on http://localhost:5173, AP
 
 # backend/
 go vet ./... && gofmt -l . && go build ./...
-BLOG_DIR=features/blog/posts-dev go run .         # needs a BLOG_DIR that exists
+BLOG_DIR=features/blog/posts-dev SITE_URL=http://localhost:5173 go run .  # needs a BLOG_DIR that exists
 
 # frontend/
 bun run lint          # oxlint
@@ -64,7 +64,7 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   call (`github`: `getReadmeByOwner`, `getAboutByRepo`, `getImageByURL`),
   `find` for reading local data, files or the cache (`projects`:
   `findAboutByRepo`, `findImageByURL`). Writes to the cache are `save` +
-  what, with no `By` (`saveAbout`, `saveImage`, `savePostCount`).
+  what, with no `By` (`saveAbout`, `saveImage`, `savePosts`).
   Each `handler.go` declares its own endpoints in
   `RegisterRoutes(mux, svc)`; `main` only calls it. Handler functions are
   unexported and named HTTP method + resource: `getBlogPosts`,
@@ -73,7 +73,7 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
 - **Slices share data only through `cache/`**, never by importing each
   other or calling each other. Each slice writes its own data and reads the
   others' through its repository: `projects` saves the repo links from
-  `projects.json` and `blog` the post count at start; `github` saves the
+  `projects.json` and `blog` the post list at start; `github` saves the
   README, the About texts and the images; `profile`, `projects` and `page`
   read them. `main` creates the writers before github's first refresh. The
   cache is files in `CACHE_DIR` (default `$TMPDIR/homepage`), written
@@ -96,7 +96,9 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   is the only place that maps them to 400/404/503; any other error becomes a
   generic 500. Handlers use `common.WriteResult`,
   `common.IntParam` for query numbers, `common.CacheFor` / `CacheForever`
-  for `Cache-Control` and `common.WriteBytes` for raw bodies.
+  for `Cache-Control`, `common.WriteBytes` for raw bodies and
+  `common.WriteTextResult` for text with an error (markdown, `llms.txt`,
+  the sitemap).
 - **Blog**: `*.md` files with YAML front matter (`title`, `date` YYYY-MM-DD,
   `summary`) in `BLOG_DIR` (`features/blog/posts` in production; `features/blog/posts-dev`,
   which has 15 test posts, in the dev image). All posts are rendered once at
@@ -118,7 +120,8 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   image URL carries the webp's version (a hash of its bytes), so images are
   cached as immutable.
 - `page` (`GET /api/pages`) answers the frontend's first request: which
-  pages (`projects`, `home`, `blog`) have content. `profile`
+  pages (`projects`, `home`, `blog`) have content; it also builds
+  `llms.txt` and the sitemap from the cached sources and post list. `profile`
   (`GET /api/profile`) turns the cached README into sections; a README not
   fetched yet is not an error, it sends none.
 

@@ -60,11 +60,12 @@ type entry struct {
 }
 
 type Service struct {
-	repo *Repo
-	refs []projectRef
+	repo    *Repo
+	siteURL string
+	refs    []projectRef
 }
 
-func NewService(c *cache.Cache, configPath string) (*Service, error) {
+func NewService(c *cache.Cache, configPath, siteURL string) (*Service, error) {
 	repo := newRepo(c, configPath)
 	data, err := repo.findConfig()
 	if err != nil {
@@ -84,7 +85,7 @@ func NewService(c *cache.Cache, configPath string) (*Service, error) {
 	if err := repo.saveSources(sources); err != nil {
 		return nil, fmt.Errorf("save project sources: %w", err)
 	}
-	return &Service{repo: repo, refs: refs}, nil
+	return &Service{repo: repo, siteURL: siteURL, refs: refs}, nil
 }
 
 func (s *Service) Count() int {
@@ -115,6 +116,33 @@ func (s *Service) List() ([]Project, error) {
 	}
 
 	return list, nil
+}
+
+func (s *Service) Markdown() (string, error) {
+	list, err := s.List()
+	if err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+	b.WriteString("# Projects\n")
+	for _, p := range list {
+		fmt.Fprintf(&b, "\n## %s\n\n", p.Title)
+		if p.About != nil {
+			b.WriteString(*p.About + "\n\n")
+		}
+
+		fmt.Fprintf(&b, "- Repository: %s\n", p.RepoURL)
+		if p.PreviewURL != nil {
+			fmt.Fprintf(&b, "- Live: %s\n", *p.PreviewURL)
+		}
+
+		if p.Image != nil {
+			fmt.Fprintf(&b, "\n![%s](%s%s)\n", p.Image.Alt, s.siteURL, p.Image.URL)
+		}
+	}
+
+	return b.String(), nil
 }
 
 func (s *Service) Image(projectID string) (Image, error) {
