@@ -50,7 +50,7 @@ summary: One sentence for the list.
 The post in Markdown, with an image: ![Alt text](assets/photo.webp)
 ```
 
-Raw HTML in a post is left out. A post with bad front matter or a missing image stops the backend at start, so a broken post never ships. The dev image reads `backend/features/blog/posts-dev/` instead, which holds 15 test posts.
+PNG and JPEG images are converted to webp when the backend starts. Raw HTML in a post is left out. A post with bad front matter or a missing image stops the backend at start, so a broken post never ships. The dev image reads `backend/features/blog/posts-dev/` instead, which holds 15 test posts.
 
 ### Refreshing from GitHub
 
@@ -63,16 +63,19 @@ docker compose exec api ./tmp/api refresh    # development
 
 ## API
 
-| Endpoint                                 | Returns                                               |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `GET /api/pages`                         | Which pages have content: `projects`, `home`, `blog`. |
-| `GET /api/profile`                       | The profile README as sections.                       |
-| `GET /api/projects`                      | The project cards.                                    |
-| `GET /api/projects/{owner}/{repo}/image` | A card's picture, cached as immutable.                |
-| `GET /api/blog?page=&size=`              | One page of post summaries and the total count.       |
-| `GET /api/blog/{slug}`                   | One post rendered to HTML.                            |
-| `GET /api/blog/assets/{file}`            | An image from a post.                                 |
-| `GET /api/health`                        | `{"status": "ok"}` while the server runs.             |
+| Endpoint                                                          | Returns                                                    |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `GET /api/pages`                                                  | Which pages have content: `projects`, `home`, `blog`.      |
+| `GET /api/profile`                                                | The profile README as sections.                            |
+| `GET /api/projects`                                               | The project cards.                                         |
+| `GET /api/projects/{owner}/{repo}/image`                          | A card's picture, cached as immutable.                     |
+| `GET /api/blog?page=&size=`                                       | One page of post summaries and the total count.            |
+| `GET /api/blog/{slug}`                                            | One post rendered to HTML.                                 |
+| `GET /api/blog/assets/{file}`                                     | An image from a post.                                      |
+| `GET /api/blog/{slug}.md`                                         | One post as Markdown.                                      |
+| `GET /api/profile.md`, `GET /api/projects.md`, `GET /api/blog.md` | The home page, the projects and the post list as Markdown. |
+| `GET /api/llms.txt`, `GET /api/sitemap.xml`                       | The index for LLM agents and the sitemap.                  |
+| `GET /api/health`                                                 | `{"status": "ok"}` while the server runs.                  |
 
 ## File structure
 
@@ -84,6 +87,7 @@ docker compose exec api ./tmp/api refresh    # development
   - `features/github/` – the only code that talks to GitHub. It fetches the README, About texts and images and saves them to the cache.
   - `projects.json` – the project cards.
 - `frontend/` – React 19 app built with Vite, Tailwind CSS 4 and [TanStack Query](https://tanstack.com/query).
+  - `server/` – the production Bun server: static files, and the agent URLs passed to the API.
   - `src/App.tsx` – the pages side by side and the URL that follows them.
   - `src/screens/` – `Home`, `Projects` and `Blog`.
   - `src/components/` – layout (`Header`, `Footer`, `Background`) and shared pieces such as `Pager` and `QueryBoundary`.
@@ -100,18 +104,25 @@ docker compose up
 
 The frontend runs on http://localhost:5173 and proxies `/api` to the backend. The backend runs under [air](https://github.com/air-verse/air), which rebuilds and restarts it when its code, posts or `projects.json` change.
 
-| Variable    | Used by  | Description                                                              |
-| ----------- | -------- | ------------------------------------------------------------------------ |
-| `PORT`      | backend  | Port of the API, `8080` by default.                                      |
-| `BLOG_DIR`  | backend  | Folder with the posts, `features/blog/posts` by default.                 |
-| `CACHE_DIR` | backend  | Writable folder for the cache, `$TMPDIR/homepage` by default.            |
-| `API_URL`   | frontend | Where the dev server proxies `/api`, `http://localhost:8080` by default. |
+| Variable    | Used by  | Description                                                             |
+| ----------- | -------- | ----------------------------------------------------------------------- |
+| `PORT`      | backend  | Port of the API, `8080` by default.                                     |
+| `BLOG_DIR`  | backend  | Folder with the posts, `features/blog/posts` by default.                |
+| `CACHE_DIR` | backend  | Writable folder for the cache, `$TMPDIR/homepage` by default.           |
+| `SITE_URL`  | backend  | The site's origin for absolute links, required.                         |
+| `API_URL`   | frontend | Where the dev server and the Bun server send `/api` and the agent URLs. |
 
-The backend reads an optional `backend/.env` (see `backend/.env.example`).
+The dev image sets `BLOG_DIR` and `CACHE_DIR`. Docker Compose reads the backend's other variables from `backend/.env`: copy `backend/.env.example` to `backend/.env` first. In production the homelab Helm values set `SITE_URL`.
 
 ### Production
 
-Pushing a `v*.*.*` tag builds two images and pushes them to GHCR: `homepage` (the built frontend, served on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
+Pushing a `v*.*.*` tag builds two images and pushes them to GHCR: `homepage` (the built frontend, served by a small Bun server on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
+
+### For crawlers and LLM agents
+
+- `/robots.txt` lets search engines and on-demand agents in, blocks AI training crawlers and points to `/sitemap.xml`.
+- `/llms.txt` lists the pages and every post as Markdown links.
+- Every page has a Markdown version: `/index.md`, `/projects.md`, `/blog.md`, `/blog/<slug>.md`. The page URLs return the same Markdown when the request sends `Accept: text/markdown`.
 
 ### Checks
 

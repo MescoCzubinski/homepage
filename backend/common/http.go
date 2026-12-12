@@ -19,6 +19,8 @@ func IntParam(r *http.Request, name string) (int, error) {
 	return n, nil
 }
 
+const MarkdownType = "text/markdown; charset=utf-8"
+
 func CacheFor(w http.ResponseWriter, maxAge time.Duration) {
 	w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", int(maxAge.Seconds())))
 }
@@ -42,6 +44,15 @@ func WriteResult(w http.ResponseWriter, v any, err error) {
 	}
 
 	WriteJSON(w, http.StatusOK, v)
+}
+
+func WriteTextResult(w http.ResponseWriter, contentType, text string, err error) {
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+
+	WriteBytes(w, contentType, []byte(text))
 }
 
 func WriteJSON(w http.ResponseWriter, status int, v any) {

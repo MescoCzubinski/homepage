@@ -7,21 +7,27 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 )
 
 const (
-	sourcesFile   = "sources.json"
-	postCountFile = "post-count"
-	readmeFile    = "readme.md"
-	aboutsDir     = "abouts"
-	imagesDir     = "images"
+	sourcesFile = "sources.json"
+	postsFile   = "posts.json"
+	readmeFile  = "readme.md"
+	aboutsDir   = "abouts"
+	imagesDir   = "images"
 )
 
 type Source struct {
 	Owner    string `json:"owner"`
 	Name     string `json:"name"`
 	ImageURL string `json:"imageUrl"`
+}
+
+type Post struct {
+	Slug    string `json:"slug"`
+	Title   string `json:"title"`
+	Date    string `json:"date"`
+	Summary string `json:"summary"`
 }
 
 type ImageInfo struct {
@@ -59,16 +65,20 @@ func (c *Cache) Sources() ([]Source, error) {
 	return sources, nil
 }
 
-func (c *Cache) SavePostCount(n int) error {
-	return c.write(postCountFile, []byte(strconv.Itoa(n)))
+func (c *Cache) SavePosts(posts []Post) error {
+	data, err := json.Marshal(posts)
+	if err != nil {
+		return err
+	}
+	return c.write(postsFile, data)
 }
 
-func (c *Cache) PostCount() (int, error) {
-	data, err := c.read(postCountFile)
-	if err != nil {
-		return 0, err
+func (c *Cache) Posts() ([]Post, error) {
+	var posts []Post
+	if err := c.readJSON(postsFile, &posts); err != nil {
+		return nil, err
 	}
-	return strconv.Atoi(string(data))
+	return posts, nil
 }
 
 func (c *Cache) SaveReadme(readme []byte) error {

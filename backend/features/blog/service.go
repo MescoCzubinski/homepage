@@ -28,6 +28,8 @@ const (
 	maxPageSize = 60
 )
 
+var convertedToWebP = map[string]bool{".png": true, ".jpg": true, ".jpeg": true}
+
 var errInvalidPost = errors.New("invalid post")
 
 type Summary struct {
@@ -54,12 +56,15 @@ type frontMatter struct {
 }
 
 type Service struct {
-	repo  *Repo
-	list  []Summary
-	posts map[string]Post
+	repo      *Repo
+	siteURL   string
+	list      []Summary
+	posts     map[string]Post
+	markdowns map[string]string
+	images    map[string][]byte
 }
 
-func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
+func NewService(files fs.FS, c *cache.Cache, siteURL string) (*Service, error) {
 	repo, err := newRepo(files, c)
 	if err != nil {
 		return nil, fmt.Errorf("open blog assets: %w", err)
@@ -72,14 +77,15 @@ func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
 
 	md := common.NewMarkdown()
 
-	s := &Service{repo: repo, posts: map[string]Post{}}
+	s := &Service{repo: repo, siteURL: siteURL, posts: map[string]Post{}, markdowns: map[string]string{}, images: map[string][]byte{}}
 	for _, name := range names {
-		p, err := s.render(md, name)
+		p, markdown, err := s.render(md, name)
 		if err != nil {
 			return nil, err
 		}
 
 		s.posts[p.Slug] = p
+		s.markdowns[p.Slug] = markdown
 		s.list = append(s.list, p.Summary)
 	}
 
@@ -87,8 +93,13 @@ func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
 		return cmp.Or(cmp.Compare(b.Date, a.Date), cmp.Compare(a.Slug, b.Slug))
 	})
 
-	if err := repo.savePostCount(len(s.list)); err != nil {
-		return nil, fmt.Errorf("save post count: %w", err)
+	posts := make([]cache.Post, 0, len(s.list))
+	for _, p := range s.list {
+		posts = append(posts, cache.Post{Slug: p.Slug, Title: p.Title, Date: p.Date, Summary: p.Summary})
+	}
+
+	if err := repo.savePosts(posts); err != nil {
+		return nil, fmt.Errorf("save posts: %w", err)
 	}
 	return s, nil
 }
@@ -123,6 +134,29 @@ func (s *Service) Get(slug string) (Post, error) {
 	return p, nil
 }
 
+func (s *Service) ListMarkdown() string {
+	var b strings.Builder
+	b.WriteString("# Blog\n\n")
+	for _, p := range s.list {
+		fmt.Fprintf(&b, "- [%s](%s/blog/%s.md) (%s): %s\n", p.Title, s.siteURL, url.PathEscape(p.Slug), p.Date, p.Summary)
+	}
+
+	return b.String()
+}
+
+func (s *Service) PostMarkdown(slug string) (string, error) {
+	markdown, ok := s.markdowns[slug]
+	if !ok {
+		return "", fmt.Errorf("post %q: %w", slug, common.ErrNotFound)
+	}
+	return markdown, nil
+}
+
+func (s *Service) Image(name string) ([]byte, bool) {
+	webp, ok := s.images[name]
+	return webp, ok
+}
+
 func (s *Service) Asset(name string) error {
 	info, err := s.repo.findAssetInfoByName(name)
 	if err != nil || info.IsDir() {
@@ -135,39 +169,45 @@ func (s *Service) Assets() fs.FS {
 	return s.repo.findAssets()
 }
 
-func (s *Service) render(md goldmark.Markdown, name string) (Post, error) {
+func (s *Service) render(md goldmark.Markdown, name string) (Post, string, error) {
 	src, err := s.repo.findFileByName(name)
 	if err != nil {
-		return Post{}, fmt.Errorf("read %s: %w", name, err)
+		return Post{}, "", fmt.Errorf("read %s: %w", name, err)
 	}
 
 	ctx := parser.NewContext()
 	doc := md.Parser().Parse(text.NewReader(src), parser.WithContext(ctx))
-	if err := s.serveImagesFromAssets(doc); err != nil {
-		return Post{}, fmt.Errorf("%w: %s: %v", errInvalidPost, name, err)
+	served, err := s.serveImagesFromAssets(doc)
+	if err != nil {
+		return Post{}, "", fmt.Errorf("%w: %s: %v", errInvalidPost, name, err)
 	}
 
 	var html bytes.Buffer
 	if err := md.Renderer().Render(&html, src, doc); err != nil {
-		return Post{}, fmt.Errorf("render %s: %w", name, err)
+		return Post{}, "", fmt.Errorf("render %s: %w", name, err)
 	}
 
 	data := frontmatter.Get(ctx)
 	if data == nil {
-		return Post{}, fmt.Errorf("%w: %s: no front matter", errInvalidPost, name)
+		return Post{}, "", fmt.Errorf("%w: %s: no front matter", errInvalidPost, name)
 	}
 
 	var meta frontMatter
 	if err := data.Decode(&meta); err != nil {
-		return Post{}, fmt.Errorf("%w: %s: %v", errInvalidPost, name, err)
+		return Post{}, "", fmt.Errorf("%w: %s: %v", errInvalidPost, name, err)
 	}
 
 	if meta.Title == "" || meta.Summary == "" {
-		return Post{}, fmt.Errorf("%w: %s: title and summary are required", errInvalidPost, name)
+		return Post{}, "", fmt.Errorf("%w: %s: title and summary are required", errInvalidPost, name)
 	}
 
 	if _, err := time.Parse(time.DateOnly, meta.Date); err != nil {
-		return Post{}, fmt.Errorf("%w: %s: date must be YYYY-MM-DD", errInvalidPost, name)
+		return Post{}, "", fmt.Errorf("%w: %s: date must be YYYY-MM-DD", errInvalidPost, name)
+	}
+
+	markdown := string(src)
+	for dest, url := range served {
+		markdown = strings.ReplaceAll(markdown, "]("+dest, "]("+s.siteURL+url)
 	}
 
 	return Post{
@@ -178,11 +218,12 @@ func (s *Service) render(md goldmark.Markdown, name string) (Post, error) {
 			Summary: meta.Summary,
 		},
 		HTML: html.String(),
-	}, nil
+	}, markdown, nil
 }
 
-func (s *Service) serveImagesFromAssets(doc ast.Node) error {
-	return ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (s *Service) serveImagesFromAssets(doc ast.Node) (map[string]string, error) {
+	served := map[string]string{}
+	err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		img, ok := n.(*ast.Image)
 		if !entering || !ok {
 			return ast.WalkContinue, nil
@@ -203,7 +244,42 @@ func (s *Service) serveImagesFromAssets(doc ast.Node) error {
 			return ast.WalkStop, fmt.Errorf("image %q not found", dest)
 		}
 
-		img.Destination = []byte(assetsURL + strings.TrimPrefix(file, "assets/"))
+		asset := strings.TrimPrefix(file, "assets/")
+		if ext := path.Ext(asset); convertedToWebP[strings.ToLower(ext)] {
+			webpName := strings.TrimSuffix(asset, ext) + ".webp"
+			if err := s.convertToWebP(file, webpName); err != nil {
+				return ast.WalkStop, fmt.Errorf("image %q: %w", dest, err)
+			}
+
+			asset = webpName
+		}
+
+		served[dest] = assetsURL + asset
+		img.Destination = []byte(served[dest])
 		return ast.WalkContinue, nil
 	})
+
+	if err != nil {
+		return nil, err
+	}
+	return served, nil
+}
+
+func (s *Service) convertToWebP(file, webpName string) error {
+	if _, ok := s.images[webpName]; ok {
+		return nil
+	}
+
+	data, err := s.repo.findFileByName(file)
+	if err != nil {
+		return err
+	}
+
+	webp, err := common.ToWebP(data)
+	if err != nil {
+		return err
+	}
+
+	s.images[webpName] = webp
+	return nil
 }

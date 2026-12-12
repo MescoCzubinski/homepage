@@ -19,9 +19,10 @@ import (
 )
 
 type Section struct {
-	Title string `json:"title"`
-	HTML  string `json:"html"`
-	Icons []Icon `json:"icons"`
+	Title    string `json:"title"`
+	HTML     string `json:"html"`
+	Icons    []Icon `json:"icons"`
+	markdown string
 }
 
 type Icon struct {
@@ -46,6 +47,33 @@ func (s *Service) Sections() ([]Section, error) {
 		return nil, err
 	}
 	return parseSections(readme)
+}
+
+func (s *Service) Markdown() (string, error) {
+	sections, err := s.Sections()
+	if err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+	b.WriteString("# Home\n")
+	for _, section := range sections {
+		if section.Title != "" {
+			fmt.Fprintf(&b, "\n## %s\n", section.Title)
+		}
+
+		b.WriteString(section.markdown)
+		if len(section.Icons) > 0 {
+			names := make([]string, 0, len(section.Icons))
+			for _, icon := range section.Icons {
+				names = append(names, icon.Name)
+			}
+
+			fmt.Fprintf(&b, "\nTechnologies: %s\n", strings.Join(names, ", "))
+		}
+	}
+
+	return b.String(), nil
 }
 
 var (
@@ -98,6 +126,7 @@ func parseSections(readme []byte) ([]Section, error) {
 
 			i := current()
 			sections[i].HTML += html
+			sections[i].markdown += "\n" + strings.TrimSpace(lines(node, readme)) + "\n"
 			hasContent[i] = true
 		case *ast.HTMLBlock:
 			found := icons(blockText(node, readme))
@@ -161,19 +190,24 @@ func isOnlyImages(p *ast.Paragraph) bool {
 	return hasImage && !hasText
 }
 
-func blockText(b *ast.HTMLBlock, source []byte) string {
+func lines(n ast.Node, source []byte) string {
 	var s strings.Builder
-	lines := b.Lines()
-	for i := range lines.Len() {
-		line := lines.At(i)
-		s.Write(line.Value(source))
-	}
-
-	if b.HasClosure() {
-		s.Write(b.ClosureLine.Value(source))
+	segments := n.Lines()
+	for i := range segments.Len() {
+		segment := segments.At(i)
+		s.Write(segment.Value(source))
 	}
 
 	return s.String()
+}
+
+func blockText(b *ast.HTMLBlock, source []byte) string {
+	text := lines(b, source)
+	if b.HasClosure() {
+		text += string(b.ClosureLine.Value(source))
+	}
+
+	return text
 }
 
 func icons(html string) []Icon {

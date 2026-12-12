@@ -41,6 +41,6 @@ func (r *Repo) findAssets() fs.FS {
 	return r.assets
 }
 
-func (r *Repo) savePostCount(n int) error {
-	return r.cache.SavePostCount(n)
+func (r *Repo) savePosts(posts []cache.Post) error {
+	return r.cache.SavePosts(posts)
 }

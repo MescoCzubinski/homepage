@@ -7,10 +7,12 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -53,6 +55,7 @@ type config struct {
 	port     string
 	blogDir  string
 	cacheDir string
+	siteURL  string
 }
 
 func loadConfig() (config, error) {
@@ -60,7 +63,13 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("load .env: %w", err)
 	}
 
-	cfg := config{port: os.Getenv("PORT"), blogDir: os.Getenv("BLOG_DIR"), cacheDir: os.Getenv("CACHE_DIR")}
+	cfg := config{
+		port:     os.Getenv("PORT"),
+		blogDir:  os.Getenv("BLOG_DIR"),
+		cacheDir: os.Getenv("CACHE_DIR"),
+		siteURL:  strings.TrimSuffix(os.Getenv("SITE_URL"), "/"),
+	}
+
 	if cfg.port == "" {
 		cfg.port = "8080"
 	}
@@ -75,6 +84,10 @@ func loadConfig() (config, error) {
 
 	if info, err := os.Stat(cfg.blogDir); err != nil || !info.IsDir() {
 		return config{}, fmt.Errorf("BLOG_DIR must be a directory, got %q", cfg.blogDir)
+	}
+
+	if u, err := url.Parse(cfg.siteURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" {
+		return config{}, fmt.Errorf("SITE_URL must be the site's origin, like https://czubinski.dev, got %q", cfg.siteURL)
 	}
 
 	if n, err := strconv.Atoi(cfg.port); err != nil || n < 1 || n > 65535 {
@@ -99,19 +112,19 @@ func run() error {
 		return err
 	}
 
-	projectsSvc, err := projects.NewService(c, projectsFile)
+	projectsSvc, err := projects.NewService(c, projectsFile, cfg.siteURL)
 	if err != nil {
 		return err
 	}
 
-	blogSvc, err := blog.NewService(os.DirFS(cfg.blogDir), c)
+	blogSvc, err := blog.NewService(os.DirFS(cfg.blogDir), c, cfg.siteURL)
 	if err != nil {
 		return err
 	}
 
 	githubSvc := github.NewService(c, owner)
 	profileSvc := profile.NewService(c)
-	pageSvc := page.NewService(c)
+	pageSvc := page.NewService(c, cfg.siteURL)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

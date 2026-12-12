@@ -5,7 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Personal site (czubinski.dev): a React SPA in `frontend/` and a Go API in
 `backend/`, built and shipped as two separate images (`homepage`,
 `homepage-api`). In production the frontend calls `/api/...` on its own
-origin; the homelab ingress routes it to the API.
+origin; the homelab ingress routes it to the API. Everything else goes to
+the frontend image's Bun server (`frontend/server/`), which serves `dist/`
+and passes the agent URLs (see "Markdown for agents") to the API at
+`API_URL`.
 
 ## Commands
 
@@ -14,11 +17,12 @@ host `nix shell nixpkgs#go` / `nix shell nixpkgs#bun`. nixpkgs' Go is older
 than `go.mod`, so set `GOTOOLCHAIN=go1.27.4` to let Go fetch the right one.
 
 ```bash
+cp backend/.env.example backend/.env
 docker compose up                        # frontend on http://localhost:5173, API under air
 
 # backend/
 go vet ./... && gofmt -l . && go build ./...
-BLOG_DIR=features/blog/posts-dev go run .         # needs a BLOG_DIR that exists
+BLOG_DIR=features/blog/posts-dev SITE_URL=http://localhost:5173 go run .  # needs a BLOG_DIR that exists
 
 # frontend/
 bun run lint          # oxlint
@@ -64,7 +68,7 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   call (`github`: `getReadmeByOwner`, `getAboutByRepo`, `getImageByURL`),
   `find` for reading local data, files or the cache (`projects`:
   `findAboutByRepo`, `findImageByURL`). Writes to the cache are `save` +
-  what, with no `By` (`saveAbout`, `saveImage`, `savePostCount`).
+  what, with no `By` (`saveAbout`, `saveImage`, `savePosts`).
   Each `handler.go` declares its own endpoints in
   `RegisterRoutes(mux, svc)`; `main` only calls it. Handler functions are
   unexported and named HTTP method + resource: `getBlogPosts`,
@@ -73,7 +77,7 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
 - **Slices share data only through `cache/`**, never by importing each
   other or calling each other. Each slice writes its own data and reads the
   others' through its repository: `projects` saves the repo links from
-  `projects.json` and `blog` the post count at start; `github` saves the
+  `projects.json` and `blog` the post list at start; `github` saves the
   README, the About texts and the images; `profile`, `projects` and `page`
   read them. `main` creates the writers before github's first refresh. The
   cache is files in `CACHE_DIR` (default `$TMPDIR/homepage`), written
@@ -83,8 +87,8 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   through its repository (`get…`) and stores through it (`save…`), once at
   start and on `api refresh`: the profile README of `MescoCzubinski`, the
   About text of every repo in `projects.json` and every project image,
-  scaled to 1600 px and encoded as lossless webp (`nativewebp`, pure Go,
-  because the image is built with `CGO_ENABLED=0`). Images are re-fetched
+  scaled to 1600 px and encoded as lossless webp by `common.ToWebP`
+  (`nativewebp`, pure Go, because the image is built with `CGO_ENABLED=0`). Images are re-fetched
   with `If-None-Match`. A missing cache entry is `fs.ErrNotExist`; the
   reading service turns it into `ErrUnavailable` or an empty result. A failed
   fetch keeps the old entry.
@@ -96,13 +100,17 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   is the only place that maps them to 400/404/503; any other error becomes a
   generic 500. Handlers use `common.WriteResult`,
   `common.IntParam` for query numbers, `common.CacheFor` / `CacheForever`
-  for `Cache-Control` and `common.WriteBytes` for raw bodies.
+  for `Cache-Control`, `common.WriteBytes` for raw bodies and
+  `common.WriteTextResult` for text with an error (markdown, `llms.txt`,
+  the sitemap).
 - **Blog**: `*.md` files with YAML front matter (`title`, `date` YYYY-MM-DD,
   `summary`) in `BLOG_DIR` (`features/blog/posts` in production; `features/blog/posts-dev`,
   which has 15 test posts, in the dev image). All posts are rendered once at
   start. A post with bad front matter or a relative image missing from
-  `assets/` stops the server on purpose. `GET /api/blog` requires both `page`
-  and `size`.
+  `assets/` stops the server on purpose. PNG and JPEG images a post uses are
+  converted to webp at start, kept in memory and served under their name
+  with `.webp`; GIF, SVG and webp files are served as they are.
+  `GET /api/blog` requires both `page` and `size`.
 - **Blog paging contract**: page 1 returns `size` posts; page n > 1 starts at
   `(n-1)*size + 3`. The extra 3 posts on page 1 are the next page's first
   column, which peeks in at the edge of the frontend's honeycomb. The
@@ -116,9 +124,31 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   image URL carries the webp's version (a hash of its bytes), so images are
   cached as immutable.
 - `page` (`GET /api/pages`) answers the frontend's first request: which
-  pages (`projects`, `home`, `blog`) have content. `profile`
+  pages (`projects`, `home`, `blog`) have content; it also builds
+  `llms.txt` and the sitemap from the cached sources and post list. `profile`
   (`GET /api/profile`) turns the cached README into sections; a README not
   fetched yet is not an error, it sends none.
+
+## Markdown for agents
+
+Browsers get the SPA; LLM agents get markdown. No User-Agent sniffing: an
+agent finds the markdown through `/llms.txt`, a `.md` URL or an
+`Accept: text/markdown` header on a page URL. `frontend/server/apiPathOf.ts`
+maps public paths to the API, and both the Bun server and the Vite dev proxy
+use it (the dev proxy ignores `Accept`):
+
+| Public path                                            | API path                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `/llms.txt`, `/sitemap.xml`                            | `/api/llms.txt`, `/api/sitemap.xml` (`page`)                        |
+| `/index.md`, or `/` with `Accept: text/markdown`       | `/api/profile.md`                                                   |
+| `/projects.md`, `/blog.md` (or the page with `Accept`) | `/api/projects.md`, `/api/blog.md`                                  |
+| `/blog/<slug>.md` (or the page with `Accept`)          | `/api/blog/<slug>.md`: the post file with image links made absolute |
+
+Page URLs answer with `Vary: Accept`. The backend writes absolute links from
+`SITE_URL` (required: `http://localhost:5173` in `backend/.env`,
+`https://czubinski.dev` in production) and links the public `.md` paths
+above, so change both sides together. `robots.txt` is static in
+`frontend/public/`: it blocks AI training crawlers and lets the rest in.
 
 ## Frontend architecture
 
@@ -159,6 +189,13 @@ reopens the same post.
   there is no icon list to maintain. `Home` loads `TechIcon.tsx` itself with
   `React.lazy`: its glob of every icon loader is ~600 kB and must stay out of
   the main bundle.
+- `server/` is not app code: the production Bun server and the path map it
+  shares with `vite.config.ts`. `API_URL` defaults to
+  `http://homepage-backend:8080` (the homelab Service) in the prod image.
+- Backend env vars that differ between machines (`PORT`, `SITE_URL`) live in
+  `backend/.env` (from `backend/.env.example`) and the homelab Helm values in
+  production, never in `backend/Dockerfile`. The dev stage sets only the
+  paths fixed by the image (`BLOG_DIR`, `CACHE_DIR`).
 - The site is light-only on purpose (`color-scheme: only light`,
   `darkreader-lock` in `index.html`).
 
