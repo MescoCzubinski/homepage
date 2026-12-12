@@ -15,8 +15,6 @@ services:
     build:
       context: backend
       target: dev
-    env_file:
-      - path: backend/.env
-        required: false
+    env_file: backend/.env
     volumes:
       - ./backend:/app

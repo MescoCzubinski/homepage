@@ -17,6 +17,7 @@ host `nix shell nixpkgs#go` / `nix shell nixpkgs#bun`. nixpkgs' Go is older
 than `go.mod`, so set `GOTOOLCHAIN=go1.27.4` to let Go fetch the right one.
 
 ```bash
+cp backend/.env.example backend/.env
 docker compose up                        # frontend on http://localhost:5173, API under air
 
 # backend/
@@ -191,6 +192,10 @@ reopens the same post.
 - `server/` is not app code: the production Bun server and the path map it
   shares with `vite.config.ts`. `API_URL` defaults to
   `http://homepage-backend:8080` (the homelab Service) in the prod image.
+- Backend env vars that differ between machines (`PORT`, `SITE_URL`) live in
+  `backend/.env` (from `backend/.env.example`) and the homelab Helm values in
+  production, never in `backend/Dockerfile`. The dev stage sets only the
+  paths fixed by the image (`BLOG_DIR`, `CACHE_DIR`).
 - The site is light-only on purpose (`color-scheme: only light`,
   `darkreader-lock` in `index.html`).
 

@@ -104,14 +104,15 @@ docker compose up
 
 The frontend runs on http://localhost:5173 and proxies `/api` to the backend. The backend runs under [air](https://github.com/air-verse/air), which rebuilds and restarts it when its code, posts or `projects.json` change.
 
-| Variable    | Used by  | Description                                                              |
-| ----------- | -------- | ------------------------------------------------------------------------ |
-| `PORT`      | backend  | Port of the API, `8080` by default.                                      |
-| `BLOG_DIR`  | backend  | Folder with the posts, `features/blog/posts` by default.                 |
-| `CACHE_DIR` | backend  | Writable folder for the cache, `$TMPDIR/homepage` by default.            |
-| `API_URL`   | frontend | Where the dev server proxies `/api`, `http://localhost:8080` by default. |
+| Variable    | Used by  | Description                                                             |
+| ----------- | -------- | ----------------------------------------------------------------------- |
+| `PORT`      | backend  | Port of the API, `8080` by default.                                     |
+| `BLOG_DIR`  | backend  | Folder with the posts, `features/blog/posts` by default.                |
+| `CACHE_DIR` | backend  | Writable folder for the cache, `$TMPDIR/homepage` by default.           |
+| `SITE_URL`  | backend  | The site's origin for absolute links, required.                         |
+| `API_URL`   | frontend | Where the dev server and the Bun server send `/api` and the agent URLs. |
 
-The backend reads an optional `backend/.env` (see `backend/.env.example`).
+The dev image sets `BLOG_DIR` and `CACHE_DIR`. Docker Compose reads the backend's other variables from `backend/.env`: copy `backend/.env.example` to `backend/.env` first. In production the homelab Helm values set `SITE_URL`.
 
 ### Production
 

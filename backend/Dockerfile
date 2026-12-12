@@ -5,7 +5,8 @@ RUN go mod download
 
 FROM base AS dev
 RUN go install github.com/air-verse/air@v1.67.4
-ENV BLOG_DIR=features/blog/posts-dev
+ENV BLOG_DIR=features/blog/posts-dev \
+    CACHE_DIR=/tmp/homepage
 COPY . .
 EXPOSE 8080
 CMD ["air", "-c", ".air.toml"]
