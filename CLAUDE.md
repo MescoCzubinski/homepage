@@ -101,8 +101,10 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   `summary`) in `BLOG_DIR` (`features/blog/posts` in production; `features/blog/posts-dev`,
   which has 15 test posts, in the dev image). All posts are rendered once at
   start. A post with bad front matter or a relative image missing from
-  `assets/` stops the server on purpose. `GET /api/blog` requires both `page`
-  and `size`.
+  `assets/` stops the server on purpose. PNG and JPEG images a post uses are
+  converted to webp at start, kept in memory and served under their name
+  with `.webp`; GIF, SVG and webp files are served as they are.
+  `GET /api/blog` requires both `page` and `size`.
 - **Blog paging contract**: page 1 returns `size` posts; page n > 1 starts at
   `(n-1)*size + 3`. The extra 3 posts on page 1 are the next page's first
   column, which peeks in at the edge of the frontend's honeycomb. The

@@ -50,7 +50,7 @@ summary: One sentence for the list.
 The post in Markdown, with an image: ![Alt text](assets/photo.webp)
 ```
 
-Raw HTML in a post is left out. A post with bad front matter or a missing image stops the backend at start, so a broken post never ships. The dev image reads `backend/features/blog/posts-dev/` instead, which holds 15 test posts.
+PNG and JPEG images are converted to webp when the backend starts. Raw HTML in a post is left out. A post with bad front matter or a missing image stops the backend at start, so a broken post never ships. The dev image reads `backend/features/blog/posts-dev/` instead, which holds 15 test posts.
 
 ### Refreshing from GitHub
 

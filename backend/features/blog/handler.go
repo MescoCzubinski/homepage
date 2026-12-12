@@ -38,6 +38,12 @@ func getBlogPost(svc *Service) http.HandlerFunc {
 func getBlogAsset(svc *Service) http.Handler {
 	files := http.FileServerFS(svc.Assets())
 	return http.StripPrefix(assetsURL, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if webp, ok := svc.Image(r.URL.Path); ok {
+			common.CacheFor(w, 24*time.Hour)
+			common.WriteBytes(w, "image/webp", webp)
+			return
+		}
+
 		if err := svc.Asset(r.URL.Path); err != nil {
 			common.WriteError(w, err)
 			return

@@ -28,6 +28,8 @@ const (
 	maxPageSize = 60
 )
 
+var convertedToWebP = map[string]bool{".png": true, ".jpg": true, ".jpeg": true}
+
 var errInvalidPost = errors.New("invalid post")
 
 type Summary struct {
@@ -54,9 +56,10 @@ type frontMatter struct {
 }
 
 type Service struct {
-	repo  *Repo
-	list  []Summary
-	posts map[string]Post
+	repo   *Repo
+	list   []Summary
+	posts  map[string]Post
+	images map[string][]byte
 }
 
 func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
@@ -72,7 +75,7 @@ func NewService(files fs.FS, c *cache.Cache) (*Service, error) {
 
 	md := common.NewMarkdown()
 
-	s := &Service{repo: repo, posts: map[string]Post{}}
+	s := &Service{repo: repo, posts: map[string]Post{}, images: map[string][]byte{}}
 	for _, name := range names {
 		p, err := s.render(md, name)
 		if err != nil {
@@ -121,6 +124,11 @@ func (s *Service) Get(slug string) (Post, error) {
 		return Post{}, fmt.Errorf("post %q: %w", slug, common.ErrNotFound)
 	}
 	return p, nil
+}
+
+func (s *Service) Image(name string) ([]byte, bool) {
+	webp, ok := s.images[name]
+	return webp, ok
 }
 
 func (s *Service) Asset(name string) error {
@@ -203,7 +211,36 @@ func (s *Service) serveImagesFromAssets(doc ast.Node) error {
 			return ast.WalkStop, fmt.Errorf("image %q not found", dest)
 		}
 
-		img.Destination = []byte(assetsURL + strings.TrimPrefix(file, "assets/"))
+		asset := strings.TrimPrefix(file, "assets/")
+		if ext := path.Ext(asset); convertedToWebP[strings.ToLower(ext)] {
+			webpName := strings.TrimSuffix(asset, ext) + ".webp"
+			if err := s.convertToWebP(file, webpName); err != nil {
+				return ast.WalkStop, fmt.Errorf("image %q: %w", dest, err)
+			}
+
+			asset = webpName
+		}
+
+		img.Destination = []byte(assetsURL + asset)
 		return ast.WalkContinue, nil
 	})
+}
+
+func (s *Service) convertToWebP(file, webpName string) error {
+	if _, ok := s.images[webpName]; ok {
+		return nil
+	}
+
+	data, err := s.repo.findFileByName(file)
+	if err != nil {
+		return err
+	}
+
+	webp, err := common.ToWebP(data)
+	if err != nil {
+		return err
+	}
+
+	s.images[webpName] = webp
+	return nil
 }
