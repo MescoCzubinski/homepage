@@ -5,7 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Personal site (czubinski.dev): a React SPA in `frontend/` and a Go API in
 `backend/`, built and shipped as two separate images (`homepage`,
 `homepage-api`). In production the frontend calls `/api/...` on its own
-origin; the homelab ingress routes it to the API.
+origin; the homelab ingress routes it to the API. Everything else goes to
+the frontend image's Bun server (`frontend/server/`), which serves `dist/`
+and passes the agent URLs (see "Markdown for agents") to the API at
+`API_URL`.
 
 ## Commands
 
@@ -125,6 +128,27 @@ plus `RefreshCmd` for the `api refresh` command, named like chatme's
   (`GET /api/profile`) turns the cached README into sections; a README not
   fetched yet is not an error, it sends none.
 
+## Markdown for agents
+
+Browsers get the SPA; LLM agents get markdown. No User-Agent sniffing: an
+agent finds the markdown through `/llms.txt`, a `.md` URL or an
+`Accept: text/markdown` header on a page URL. `frontend/server/apiPathOf.ts`
+maps public paths to the API, and both the Bun server and the Vite dev proxy
+use it (the dev proxy ignores `Accept`):
+
+| Public path                                            | API path                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `/llms.txt`, `/sitemap.xml`                            | `/api/llms.txt`, `/api/sitemap.xml` (`page`)                        |
+| `/index.md`, or `/` with `Accept: text/markdown`       | `/api/profile.md`                                                   |
+| `/projects.md`, `/blog.md` (or the page with `Accept`) | `/api/projects.md`, `/api/blog.md`                                  |
+| `/blog/<slug>.md` (or the page with `Accept`)          | `/api/blog/<slug>.md`: the post file with image links made absolute |
+
+Page URLs answer with `Vary: Accept`. The backend writes absolute links from
+`SITE_URL` (required: `http://localhost:5173` in `backend/.env`,
+`https://czubinski.dev` in production) and links the public `.md` paths
+above, so change both sides together. `robots.txt` is static in
+`frontend/public/`: it blocks AI training crawlers and lets the rest in.
+
 ## Frontend architecture
 
 React 19 + TanStack Query + Tailwind 4, Vite, Bun. No router: `App.tsx`
@@ -164,6 +188,9 @@ reopens the same post.
   there is no icon list to maintain. `Home` loads `TechIcon.tsx` itself with
   `React.lazy`: its glob of every icon loader is ~600 kB and must stay out of
   the main bundle.
+- `server/` is not app code: the production Bun server and the path map it
+  shares with `vite.config.ts`. `API_URL` defaults to
+  `http://homepage-backend:8080` (the homelab Service) in the prod image.
 - The site is light-only on purpose (`color-scheme: only light`,
   `darkreader-lock` in `index.html`).
 

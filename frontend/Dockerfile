@@ -16,8 +16,9 @@ RUN bun --bun run build
 
 FROM oven/bun:1.3-slim AS prod
 WORKDIR /srv
-RUN bun add serve@14 && chown -R bun:bun /srv
 COPY --from=build --chown=bun:bun /app/dist ./dist
+COPY --from=build --chown=bun:bun /app/server ./server
 USER bun
+ENV API_URL=http://homepage-backend:8080
 EXPOSE 3000
-CMD ["bun", "--bun", "x", "serve", "-s", "dist", "-l", "3000"]
+CMD ["bun", "server/server.ts"]

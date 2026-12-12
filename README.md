@@ -87,6 +87,7 @@ docker compose exec api ./tmp/api refresh    # development
   - `features/github/` – the only code that talks to GitHub. It fetches the README, About texts and images and saves them to the cache.
   - `projects.json` – the project cards.
 - `frontend/` – React 19 app built with Vite, Tailwind CSS 4 and [TanStack Query](https://tanstack.com/query).
+  - `server/` – the production Bun server: static files, and the agent URLs passed to the API.
   - `src/App.tsx` – the pages side by side and the URL that follows them.
   - `src/screens/` – `Home`, `Projects` and `Blog`.
   - `src/components/` – layout (`Header`, `Footer`, `Background`) and shared pieces such as `Pager` and `QueryBoundary`.
@@ -114,7 +115,13 @@ The backend reads an optional `backend/.env` (see `backend/.env.example`).
 
 ### Production
 
-Pushing a `v*.*.*` tag builds two images and pushes them to GHCR: `homepage` (the built frontend, served on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
+Pushing a `v*.*.*` tag builds two images and pushes them to GHCR: `homepage` (the built frontend, served by a small Bun server on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
+
+### For crawlers and LLM agents
+
+- `/robots.txt` lets search engines and on-demand agents in, blocks AI training crawlers and points to `/sitemap.xml`.
+- `/llms.txt` lists the pages and every post as Markdown links.
+- Every page has a Markdown version: `/index.md`, `/projects.md`, `/blog.md`, `/blog/<slug>.md`. The page URLs return the same Markdown when the request sends `Accept: text/markdown`.
 
 ### Checks
 
