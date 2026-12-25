@@ -33,8 +33,12 @@ bun run build
 
 CI (`.github/workflows/*-check.yaml`) runs lint, typecheck, format check and
 build for the frontend, and vet, gofmt and build for the backend. Neither
-side has tests yet. Pushing a `v*.*.*` tag builds and
-pushes both images to GHCR.
+side has tests yet. On every push to `main`, `release.yaml` runs
+semantic-release: `fix:` releases a patch, `feat:` a minor, other types
+nothing. A release tags `vX.Y.Z` and calls `ghcr.yaml`, which pushes both
+images to GHCR. Renovate (`renovate.json`) opens security fixes only, plus a
+lock file refresh and action bumps, all on the 1st of the month and
+automerged; its `fix(deps)` commits release like any other fix.
 
 ## Backend architecture
 

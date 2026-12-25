@@ -1,0 +1,44 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "security:only-security-updates",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Europe/Warsaw",
+  "automerge": true,
+  "automergeStrategy": "rebase",
+  "vulnerabilityAlerts": {
+    "groupName": "security fixes",
+    "schedule": ["* * 1 * *"],
+    "automerge": true,
+    "semanticCommitType": "fix",
+    "semanticCommitScope": "deps",
+    "separateMajorMinor": false
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * 1 * *"]
+  },
+  "packageRules": [
+    {
+      "description": "Lock file refresh: picks up fixes in indirect dependencies, which security-only mode can't patch in bun.lock. fix(deps) so semantic-release ships it",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": true,
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Actions: SHA-pinned, one PR a month. ghcr can push images that Argo CD Image Updater deploys. ci: so semantic-release doesn't release a CI-only change",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "enabled": true,
+      "groupName": "github actions",
+      "schedule": ["* * 1 * *"],
+      "minimumReleaseAge": "3 days",
+      "semanticCommitType": "ci",
+      "semanticCommitScope": null,
+      "separateMajorMinor": false
+    }
+  ],
+  "semanticCommits": "enabled"
+}

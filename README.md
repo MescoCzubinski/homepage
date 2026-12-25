@@ -116,7 +116,7 @@ The dev image sets `BLOG_DIR` and `CACHE_DIR`. Docker Compose reads the backend'
 
 ### Production
 
-Pushing a `v*.*.*` tag builds two images and pushes them to GHCR: `homepage` (the built frontend, served by a small Bun server on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
+Every `feat:` or `fix:` commit on `main` releases a new version through semantic-release, which builds two images and pushes them to GHCR: `homepage` (the built frontend, served by a small Bun server on port 3000) and `homepage-api` (the API on port 8080). The frontend calls `/api/...` on its own origin, so the ingress in front of them routes `/api` to the API.
 
 ### For crawlers and LLM agents
 
