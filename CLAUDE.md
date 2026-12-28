@@ -163,6 +163,10 @@ renders the pages side by side (desktop, horizontal scroll-snap) or stacked
 module-level store in `screens/Blog/useBlogRoute.ts`, so going back to the blog
 reopens the same post.
 
+`index.html` loads the Umami tracker from the homelab (`stats.czubinski.dev`,
+website `homepage`). It counts only on `czubinski.dev` (`data-domains`), so
+local dev sends nothing, and it records each `replaceState` as a page view.
+
 - `lib/api.ts` is the only API client; screens read through `useQuery` /
   `useSuspenseQuery` wrapped in `components/QueryBoundary.tsx`. Names follow
   the backend: fetchers are named like its handlers (`getBlogPosts`,
